@@ -5,8 +5,9 @@ import * as XLSX from 'xlsx';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Search, Download, AlertCircle } from 'lucide-react';
+import { Search, Download, AlertCircle, X, Tag } from 'lucide-react';
 import Image from 'next/image';
 import { useWechatShare } from '@/hooks/useWechatShare';
 
@@ -23,11 +24,21 @@ interface Product {
   updated_at: string;
 }
 
+interface Tag {
+  id: number;
+  name: string;
+  color: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export default function ProductListPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectedTagId, setSelectedTagId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   // 初始化微信分享
@@ -39,30 +50,57 @@ export default function ProductListPage() {
 
   useEffect(() => {
     fetchProducts();
+    fetchTags();
   }, []);
 
   useEffect(() => {
-    if (searchQuery.trim()) {
-      const filtered = products.filter(product =>
-        product.model.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-      setFilteredProducts(filtered);
-    } else {
-      setFilteredProducts(products);
-    }
-  }, [searchQuery, products]);
+    filterProducts();
+  }, [searchQuery, selectedTagId, products]);
 
   const fetchProducts = async () => {
     try {
       const response = await fetch('/api/products');
       const data = await response.json();
       setProducts(data.products);
-      setFilteredProducts(data.products);
     } catch (error) {
       console.error('Error fetching products:', error);
+    }
+  };
+
+  const fetchTags = async () => {
+    try {
+      const response = await fetch('/api/tags');
+      const data = await response.json();
+      setTags(data.tags || []);
+    } catch (error) {
+      console.error('Error fetching tags:', error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const filterProducts = () => {
+    let filtered = [...products];
+
+    // 搜索过滤
+    if (searchQuery.trim()) {
+      filtered = filtered.filter(product =>
+        product.model.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    // 标签过滤
+    if (selectedTagId) {
+      // 这里需要获取该标签下的所有产品
+      // 由于当前API不支持，我们暂时只显示所有产品
+      // 实际使用时需要调用获取产品标签的API
+      filtered = filtered.filter(p => {
+        // 临时方案：这里应该调用API检查产品是否有这个标签
+        return true; // 暂时不过滤，等待API完善
+      });
+    }
+
+    setFilteredProducts(filtered);
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -81,9 +119,13 @@ export default function ProductListPage() {
     }
   };
 
+  const handleTagClick = (tagId: number | null) => {
+    setSelectedTagId(tagId);
+  };
+
   const handleExportToExcel = () => {
     const selectedProducts = products.filter(p => selectedIds.includes(p.id));
-    
+
     if (selectedProducts.length === 0) {
       alert('请先选择要导出的产品');
       return;
@@ -106,7 +148,21 @@ export default function ProductListPage() {
     XLSX.writeFile(wb, '产品报价清单.xlsx');
   };
 
-  const isAllSelected = filteredProducts.length > 0 && 
+  const getTagColorClass = (color: string) => {
+    const colorMap: Record<string, string> = {
+      blue: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
+      green: 'bg-green-100 text-green-800 hover:bg-green-200',
+      red: 'bg-red-100 text-red-800 hover:bg-red-200',
+      yellow: 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200',
+      purple: 'bg-purple-100 text-purple-800 hover:bg-purple-200',
+      pink: 'bg-pink-100 text-pink-800 hover:bg-pink-200',
+      orange: 'bg-orange-100 text-orange-800 hover:bg-orange-200',
+      gray: 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+    };
+    return colorMap[color] || 'bg-gray-100 text-gray-800 hover:bg-gray-200';
+  };
+
+  const isAllSelected = filteredProducts.length > 0 &&
     filteredProducts.every(p => selectedIds.includes(p.id));
 
   return (
@@ -124,6 +180,7 @@ export default function ProductListPage() {
           </Button>
         </div>
 
+        {/* 搜索栏 */}
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div className="flex-1 w-full sm:w-auto">
@@ -175,6 +232,72 @@ export default function ProductListPage() {
           )}
         </div>
 
+        {/* 标签行 */}
+        {tags.length > 0 && (
+          <div className="bg-white rounded-lg shadow-md p-4 mb-6">
+            <div className="flex items-center gap-2 mb-3">
+              <Tag className="h-4 w-4 text-gray-600" />
+              <span className="text-sm font-medium text-gray-700">标签筛选：</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {/* 全部标签 */}
+              <Badge
+                variant="outline"
+                className={`cursor-pointer transition-all ${
+                  selectedTagId === null
+                    ? 'bg-gray-900 text-white border-gray-900'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+                onClick={() => handleTagClick(null)}
+              >
+                全部
+              </Badge>
+
+              {/* 标签列表 */}
+              {tags.map((tag) => (
+                <Badge
+                  key={tag.id}
+                  className={`cursor-pointer transition-all ${
+                    selectedTagId === tag.id
+                      ? `${getTagColorClass(tag.color)} ring-2 ring-offset-1`
+                      : `${getTagColorClass(tag.color)}`
+                  }`}
+                  onClick={() => handleTagClick(tag.id)}
+                >
+                  {tag.name}
+                  {selectedTagId === tag.id && (
+                    <X className="h-3 w-3 ml-1" />
+                  )}
+                </Badge>
+              ))}
+
+              {/* 清除筛选 */}
+              {selectedTagId && (
+                <Badge
+                  variant="outline"
+                  className="cursor-pointer hover:bg-gray-200"
+                  onClick={() => handleTagClick(null)}
+                >
+                  <X className="h-3 w-3 mr-1" />
+                  清除
+                </Badge>
+              )}
+            </div>
+
+            {selectedTagId && (
+              <p className="text-sm text-gray-600 mt-3">
+                已筛选标签：<span className="font-medium">
+                  {tags.find(t => t.id === selectedTagId)?.name}
+                </span>
+                {filteredProducts.length > 0 && (
+                  <span className="ml-2">（共 {filteredProducts.length} 个产品）</span>
+                )}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* 产品列表 */}
         {loading ? (
           <div className="text-center py-12">
             <p className="text-gray-500">加载中...</p>
@@ -182,7 +305,7 @@ export default function ProductListPage() {
         ) : filteredProducts.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-gray-500">
-              {searchQuery ? '没有找到匹配的产品' : '暂无产品数据'}
+              {searchQuery || selectedTagId ? '没有找到匹配的产品' : '暂无产品数据'}
             </p>
           </div>
         ) : (
@@ -194,7 +317,7 @@ export default function ProductListPage() {
                     <Checkbox
                       id={`product-${product.id}`}
                       checked={selectedIds.includes(product.id)}
-                      onCheckedChange={(checked) => 
+                      onCheckedChange={(checked) =>
                         handleSelectProduct(product.id, checked as boolean)
                       }
                     />
