@@ -91,14 +91,29 @@ export default function ImportPage() {
           // 无法读取响应文本
         }
 
-        console.error('API响应解析错误:', {
-          status: response.status,
-          statusText: response.statusText,
-          responseType: response.headers.get('content-type'),
-          responseText: responseText
-        });
+        // 安全地获取错误信息
+        const errorInfo: any = {};
+        try {
+          if (response) {
+            errorInfo.status = response.status;
+            errorInfo.statusText = response.statusText;
+            errorInfo.responseType = response.headers ? response.headers.get('content-type') : 'N/A';
+          } else {
+            errorInfo.error = 'Response object is null or undefined';
+          }
+        } catch (e) {
+          errorInfo.readError = 'Failed to read response properties';
+        }
 
-        setMessage(`✗ 服务器返回数据格式错误\n状态码：${response.status} ${response.statusText}\n响应类型：${response.headers.get('content-type')}\n${responseText ? `响应内容：${responseText}` : ''}`);
+        errorInfo.responseText = responseText;
+        errorInfo.jsonError = jsonError instanceof Error ? jsonError.message : String(jsonError);
+
+        console.error('API响应解析错误:', errorInfo);
+
+        const statusInfo = response ? `${response.status} ${response.statusText}` : '未知状态';
+        const contentType = response && response.headers ? response.headers.get('content-type') : '未知类型';
+
+        setMessage(`✗ 服务器返回数据格式错误\n状态码：${statusInfo}\n响应类型：${contentType}\n${responseText ? `响应内容：${responseText}` : '无法读取响应内容'}\n错误详情：${errorInfo.jsonError}`);
         return;
       }
 
@@ -230,14 +245,29 @@ export default function ImportPage() {
           // 无法读取响应文本
         }
 
-        console.error('Excel导入API响应解析错误:', {
-          status: response.status,
-          statusText: response.statusText,
-          responseType: response.headers.get('content-type'),
-          responseText: responseText
-        });
+        // 安全地获取错误信息
+        const errorInfo: any = {};
+        try {
+          if (response) {
+            errorInfo.status = response.status;
+            errorInfo.statusText = response.statusText;
+            errorInfo.responseType = response.headers ? response.headers.get('content-type') : 'N/A';
+          } else {
+            errorInfo.error = 'Response object is null or undefined';
+          }
+        } catch (e) {
+          errorInfo.readError = 'Failed to read response properties';
+        }
 
-        setMessage(`✗ 服务器返回数据格式错误\n状态码：${response.status} ${response.statusText}\n响应类型：${response.headers.get('content-type')}\n${responseText ? `响应内容：${responseText}` : ''}`);
+        errorInfo.responseText = responseText;
+        errorInfo.jsonError = jsonError instanceof Error ? jsonError.message : String(jsonError);
+
+        console.error('Excel导入API响应解析错误:', errorInfo);
+
+        const statusInfo = response ? `${response.status} ${response.statusText}` : '未知状态';
+        const contentType = response && response.headers ? response.headers.get('content-type') : '未知类型';
+
+        setMessage(`✗ 服务器返回数据格式错误\n状态码：${statusInfo}\n响应类型：${contentType}\n${responseText ? `响应内容：${responseText}` : '无法读取响应内容'}\n错误详情：${errorInfo.jsonError}`);
         return;
       }
 
