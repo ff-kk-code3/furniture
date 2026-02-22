@@ -10,10 +10,9 @@ export async function POST(request: NextRequest) {
     console.log('请求体长度:', bodyText.length);
     console.log('请求体前 500 字符:', bodyText.substring(0, 500));
 
-    let products;
-
+    let parsedBody;
     try {
-      products = JSON.parse(bodyText);
+      parsedBody = JSON.parse(bodyText);
     } catch (parseError) {
       console.error('JSON 解析失败:', parseError);
       const errorResponse = {
@@ -33,9 +32,21 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (!Array.isArray(products)) {
+    // 支持两种格式：直接数组或包含 data 字段的对象
+    let products;
+    if (Array.isArray(parsedBody)) {
+      // 直接数组格式
+      products = parsedBody;
+    } else if (parsedBody.data && Array.isArray(parsedBody.data)) {
+      // 对象格式，包含 data 字段
+      products = parsedBody.data;
+    } else if (parsedBody.products && Array.isArray(parsedBody.products)) {
+      // 对象格式，包含 products 字段
+      products = parsedBody.products;
+    } else {
+      console.error('无效的请求格式:', parsedBody);
       const errorResponse = {
-        error: '数据格式错误，必须是数组'
+        error: '数据格式错误，必须是数组或包含 data/products 字段的对象'
       };
 
       return new Response(JSON.stringify(errorResponse), {

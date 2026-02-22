@@ -70,12 +70,15 @@ export default function ImportPage() {
 
       console.log('准备导入的JSON数据:', JSON.stringify(products.slice(0, 2), null, 2));
 
+      // 将数据包装在 data 字段中，以兼容 Coze Coding 网关
+      const requestBody = { data: products };
+
       const response = await fetch('/api/products/import', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(products),
+        body: JSON.stringify(requestBody),
       });
 
       // 先读取响应文本，这样即使 JSON 解析失败也能看到实际内容
@@ -225,12 +228,15 @@ export default function ImportPage() {
 
       console.log('准备导入的数据:', JSON.stringify(validProducts.slice(0, 3), null, 2));
 
+      // 将数据包装在 data 字段中，以兼容 Coze Coding 网关
+      const requestBody = { data: validProducts };
+
       const response = await fetch('/api/products/import', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(validProducts),
+        body: JSON.stringify(requestBody),
       });
 
       // 先读取响应文本，这样即使 JSON 解析失败也能看到实际内容
