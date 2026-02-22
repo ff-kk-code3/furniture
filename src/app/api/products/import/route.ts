@@ -3,20 +3,51 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export async function POST(request: NextRequest) {
   try {
-    const products = await request.json();
+    const bodyText = await request.text();
+    let products;
+
+    try {
+      products = JSON.parse(bodyText);
+    } catch (parseError) {
+      const errorResponse = {
+        error: `JSON解析错误：${parseError instanceof Error ? parseError.message : '未知错误'}`
+      };
+
+      return new Response(JSON.stringify(errorResponse), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
+    }
 
     if (!Array.isArray(products)) {
-      return NextResponse.json(
-        { error: '数据格式错误，必须是数组' },
-        { status: 400 }
-      );
+      const errorResponse = {
+        error: '数据格式错误，必须是数组'
+      };
+
+      return new Response(JSON.stringify(errorResponse), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
     }
 
     if (products.length === 0) {
-      return NextResponse.json(
-        { error: '数据为空' },
-        { status: 400 }
-      );
+      const errorResponse = {
+        error: '数据为空'
+      };
+
+      return new Response(JSON.stringify(errorResponse), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
     }
 
     // 验证每个产品数据
@@ -57,17 +88,32 @@ export async function POST(request: NextRequest) {
     if (errors.length > 0) {
       const displayErrors = errors.slice(0, 5);
       const errorSummary = displayErrors.join('; ') + (errors.length > 5 ? ` ...还有 ${errors.length - 5} 个错误` : '');
-      return NextResponse.json(
-        { error: `数据验证失败：${errorSummary}` },
-        { status: 400 }
-      );
+
+      const errorResponse = {
+        error: `数据验证失败：${errorSummary}`
+      };
+
+      return new Response(JSON.stringify(errorResponse), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
     }
 
     if (validProducts.length === 0) {
-      return NextResponse.json(
-        { error: '没有有效的产品数据' },
-        { status: 400 }
-      );
+      const errorResponse = {
+        error: '没有有效的产品数据'
+      };
+
+      return new Response(JSON.stringify(errorResponse), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
     }
 
     const client = getSupabaseClient();
@@ -82,22 +128,47 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('数据库错误:', error);
-      return NextResponse.json(
-        { error: `数据库错误：${error.message}` },
-        { status: 500 }
-      );
+
+      const errorResponse = {
+        error: `数据库错误：${error.message}`
+      };
+
+      return new Response(JSON.stringify(errorResponse), {
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-cache'
+        }
+      });
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    const successResponse = {
+      success: true,
       message: `成功导入 ${data.length} 个产品`,
-      products: data 
+      products: data
+    };
+
+    return new Response(JSON.stringify(successResponse), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-cache'
+      }
     });
+
   } catch (error) {
     console.error('导入异常:', error);
-    return NextResponse.json(
-      { error: `服务器错误：${error instanceof Error ? error.message : '未知错误'}` },
-      { status: 500 }
-    );
+
+    const errorResponse = {
+      error: `服务器错误：${error instanceof Error ? error.message : '未知错误'}`
+    };
+
+    return new Response(JSON.stringify(errorResponse), {
+      status: 500,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-cache'
+      }
+    });
   }
 }
