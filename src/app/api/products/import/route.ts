@@ -8,14 +8,14 @@ export async function POST(request: NextRequest) {
     if (!Array.isArray(products)) {
       return NextResponse.json(
         { error: '数据格式错误，必须是数组' },
-        { status: 400 }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
     if (products.length === 0) {
       return NextResponse.json(
         { error: '数据为空' },
-        { status: 400 }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -59,14 +59,14 @@ export async function POST(request: NextRequest) {
       const errorSummary = displayErrors.join('; ') + (errors.length > 5 ? ` ...还有 ${errors.length - 5} 个错误` : '');
       return NextResponse.json(
         { error: `数据验证失败：${errorSummary}` },
-        { status: 400 }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
     if (validProducts.length === 0) {
       return NextResponse.json(
         { error: '没有有效的产品数据' },
-        { status: 400 }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       console.error('数据库错误:', error);
       return NextResponse.json(
         { error: `数据库错误：${error.message}` },
-        { status: 500 }
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -92,12 +92,12 @@ export async function POST(request: NextRequest) {
       success: true, 
       message: `成功导入 ${data.length} 个产品`,
       products: data 
-    });
+    }, { headers: { 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error('导入异常:', error);
     return NextResponse.json(
       { error: `服务器错误：${error instanceof Error ? error.message : '未知错误'}` },
-      { status: 500 }
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
 }
