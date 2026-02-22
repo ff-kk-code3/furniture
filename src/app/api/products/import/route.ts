@@ -34,15 +34,19 @@ export async function POST(request: NextRequest) {
 
     // 支持两种格式：直接数组或包含 data 字段的对象
     let products;
+    let overwrite = false;
+
     if (Array.isArray(parsedBody)) {
       // 直接数组格式
       products = parsedBody;
     } else if (parsedBody.data && Array.isArray(parsedBody.data)) {
       // 对象格式，包含 data 字段
       products = parsedBody.data;
+      overwrite = parsedBody.overwrite === true;
     } else if (parsedBody.products && Array.isArray(parsedBody.products)) {
       // 对象格式，包含 products 字段
       products = parsedBody.products;
+      overwrite = parsedBody.overwrite === true;
     } else {
       console.error('无效的请求格式:', parsedBody);
       const errorResponse = {
@@ -57,6 +61,8 @@ export async function POST(request: NextRequest) {
         }
       });
     }
+
+    console.log('覆盖模式:', overwrite);
 
     if (products.length === 0) {
       const errorResponse = {
@@ -143,31 +149,93 @@ export async function POST(request: NextRequest) {
     console.log('准备导入产品数量:', validProducts.length);
     console.log('示例数据:', JSON.stringify(validProducts.slice(0, 2), null, 2));
 
-    const { data, error } = await client
-      .from('products')
-      .insert(validProducts)
-      .select();
+    let createdCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+    const results = [];
 
-    if (error) {
-      console.error('数据库错误:', error);
+    for (const product of validProducts) {
+      if (overwrite) {
+        // 覆盖模式：先查找是否存在
+        const { data: existing } = await client
+          .from('products')
+          .select('id')
+          .eq('model', product.model)
+          .single();
 
-      const errorResponse = {
-        error: `数据库错误：${error.message}`
-      };
+        if (existing) {
+          // 存在则更新
+          const { data: updated, error: updateError } = await client
+            .from('products')
+            .update({
+              ...product,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existing.id)
+            .select()
+            .single();
 
-      return new Response(JSON.stringify(errorResponse), {
-        status: 500,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-cache'
+          if (updateError) {
+            console.error('更新失败:', updateError);
+          } else {
+            updatedCount++;
+            results.push(updated);
+          }
+        } else {
+          // 不存在则插入
+          const { data: created, error: insertError } = await client
+            .from('products')
+            .insert(product)
+            .select()
+            .single();
+
+          if (insertError) {
+            console.error('插入失败:', insertError);
+          } else {
+            createdCount++;
+            results.push(created);
+          }
         }
-      });
+      } else {
+        // 非覆盖模式：直接插入
+        const { data: existing } = await client
+          .from('products')
+          .select('id')
+          .eq('model', product.model)
+          .single();
+
+        if (existing) {
+          // 型号已存在，跳过
+          skippedCount++;
+        } else {
+          // 不存在则插入
+          const { data: created, error: insertError } = await client
+            .from('products')
+            .insert(product)
+            .select()
+            .single();
+
+          if (insertError) {
+            console.error('插入失败:', insertError);
+          } else {
+            createdCount++;
+            results.push(created);
+          }
+        }
+      }
     }
 
     const successResponse = {
       success: true,
-      message: `成功导入 ${data.length} 个产品`,
-      products: data
+      message: `成功导入 ${createdCount} 个产品` +
+        (updatedCount > 0 ? `，更新 ${updatedCount} 个产品` : '') +
+        (skippedCount > 0 ? `，跳过 ${skippedCount} 个重复产品` : ''),
+      summary: {
+        created: createdCount,
+        updated: updatedCount,
+        skipped: skippedCount
+      },
+      products: results
     };
 
     return new Response(JSON.stringify(successResponse), {

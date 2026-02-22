@@ -5,8 +5,8 @@ import * as XLSX from 'xlsx';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Search, Download } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Search, Download, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
 
 interface Product {
@@ -104,9 +104,15 @@ export default function ProductListPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-center mb-8 text-gray-900">
-          产品列表
-        </h1>
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">产品列表</h1>
+          <Button
+            variant="outline"
+            onClick={() => window.location.href = '/tags'}
+          >
+            标签管理
+          </Button>
+        </div>
 
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
@@ -123,7 +129,7 @@ export default function ProductListPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="select-all"
@@ -138,7 +144,6 @@ export default function ProductListPage() {
               <Button
                 variant="outline"
                 onClick={() => window.location.href = '/import'}
-                className="flex items-center gap-2"
               >
                 导入数据
               </Button>
@@ -146,9 +151,8 @@ export default function ProductListPage() {
               <Button
                 onClick={handleExportToExcel}
                 disabled={selectedIds.length === 0}
-                className="flex items-center gap-2"
               >
-                <Download className="h-4 w-4" />
+                <Download className="h-4 w-4 mr-2" />
                 导出Excel
               </Button>
             </div>
@@ -184,6 +188,9 @@ export default function ProductListPage() {
                         handleSelectProduct(product.id, checked as boolean)
                       }
                     />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-lg truncate">{product.model}</h3>
+                    </div>
                   </div>
 
                   <div className="relative w-full h-48 mb-3 bg-gray-100 rounded-lg overflow-hidden">
@@ -202,31 +209,23 @@ export default function ProductListPage() {
                     )}
                   </div>
 
-                  <h3 className="font-semibold text-lg mb-2 truncate">
-                    {product.model}
-                  </h3>
-
-                  <div className="space-y-1 text-sm">
+                  <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-500">尺寸：</span>
-                      <span className="font-medium">{product.size || '-'}</span>
+                      <span className="text-gray-600">尺寸：</span>
+                      <span>{product.size || '-'}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-500">单价：</span>
-                      <span className="font-medium text-red-600">¥{String(product.price)}</span>
+                      <span className="text-gray-600">单价：</span>
+                      <span className="font-semibold text-blue-600">¥{product.price}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-500">材质：</span>
-                      <span className="font-medium">{product.material || '-'}</span>
+                      <span className="text-gray-600">数量：</span>
+                      <span>{product.quantity}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">数量：</span>
-                      <span className="font-medium">{product.quantity}</span>
-                    </div>
-                    {product.remark && (
+                    {product.material && (
                       <div className="flex justify-between">
-                        <span className="text-gray-500">备注：</span>
-                        <span className="font-medium truncate max-w-[150px]">{product.remark}</span>
+                        <span className="text-gray-600">材质：</span>
+                        <span>{product.material}</span>
                       </div>
                     )}
                   </div>

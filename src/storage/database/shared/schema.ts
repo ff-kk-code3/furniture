@@ -1,5 +1,6 @@
-import { pgTable, index, serial, text, numeric, integer, timestamp } from "drizzle-orm/pg-core"
+import { pgTable, index, serial, text, numeric, integer, timestamp, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
+import { relations } from "drizzle-orm"
 
 
 
@@ -16,6 +17,22 @@ export const products = pgTable("products", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("products_model_idx").using("btree", table.model.asc().nullsLast().op("text_ops")),
+]);
+
+export const tags = pgTable("tags", {
+	id: serial().primaryKey().notNull(),
+	name: text().notNull().unique(),
+	color: text().notNull().default('#3B82F6'),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }),
+});
+
+export const productTags = pgTable("product_tags", {
+	productId: integer("product_id").notNull().references(() => products.id, { onDelete: 'cascade' }),
+	tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: 'cascade' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.productId, table.tagId] })
 ]);
 
 export const healthCheck = pgTable("health_check", {
