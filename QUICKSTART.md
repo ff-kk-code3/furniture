@@ -2,41 +2,83 @@
 
 ## 如何将您的 Excel 数据导入系统
 
-### 方法一：使用导入页面（推荐）
+### 方法一：Excel 表格导入（推荐）⭐
 
-1. 准备您的 Excel 数据，确保包含以下列：
-   - 型号（必填）
-   - 尺寸
-   - 单价（必填）
-   - 材质
-   - 数量（必填）
-   - 备注
-   - 图片链接
+这是最简单直接的方式，无需转换数据格式：
 
-2. 将 Excel 数据转换为 JSON 格式。您可以使用在线工具或以下代码：
+1. 访问应用中的 `/import` 页面
+2. 切换到"Excel 导入"标签
+3. 点击"下载 Excel 模板"按钮
+4. 使用 Excel 打开模板文件
+5. 按照模板格式填写您的产品数据
+6. 保存 Excel 文件
+7. 在导入页面点击"选择文件"，上传您的 Excel 文件
+8. 查看数据预览，确认无误后点击"导入数据"
 
-```javascript
-// 在浏览器控制台运行
-function excelToJSON(excelData) {
-  return excelData.map(row => ({
-    model: row.型号,
-    size: row.尺寸 || '',
-    price: String(row.单价),
-    material: row.材质 || '',
-    quantity: Number(row.数量) || 0,
-    remark: row.备注 || '',
-    image_url: row.图片链接 || ''
-  }));
-}
-```
+**Excel 列名要求**：
+- 型号（必填）
+- 尺寸
+- 单价（必填）
+- 材质
+- 数量（必填）
+- 备注
+- 图片链接
 
-3. 访问应用中的 `/import` 页面
+详细说明请查看 [EXCEL_IMPORT_GUIDE.md](./EXCEL_IMPORT_GUIDE.md)
 
+### 方法二：JSON 格式导入
+
+如果您更习惯使用 JSON 格式：
+
+1. 准备您的 JSON 数据，确保包含以下字段：
+   - model（型号，必填）
+   - size（尺寸）
+   - price（单价，必填）
+   - material（材质）
+   - quantity（数量，必填）
+   - remark（备注）
+   - image_url（图片链接）
+
+2. 访问应用中的 `/import` 页面
+3. 切换到"JSON 导入"标签
 4. 将 JSON 数据粘贴到文本框中
-
 5. 点击"导入数据"按钮
 
-### 方法二：使用 API 接口
+如果您有 Excel 数据需要转换为 JSON，可以使用以下方法：
+
+**使用在线工具**：
+- https://beautifytools.com/excel-to-json-converter.php
+- https://convertio.co/zh/xls-json/
+
+**使用 Python 脚本**：
+```python
+import pandas as pd
+
+# 读取 Excel
+df = pd.read_excel('products.xlsx')
+
+# 转换为 JSON
+data = df.to_dict('records')
+
+# 格式化字段名
+formatted_data = []
+for row in data:
+    formatted_data.append({
+        'model': str(row['型号']),
+        'size': str(row.get('尺寸', '')),
+        'price': str(row['单价']),
+        'material': str(row.get('材质', '')),
+        'quantity': int(row['数量']),
+        'remark': str(row.get('备注', '')),
+        'image_url': str(row.get('图片链接', ''))
+    })
+
+# 输出 JSON
+import json
+print(json.dumps(formatted_data, ensure_ascii=False, indent=2))
+```
+
+### 方法三：使用 API 接口
 
 如果您熟悉编程，可以直接调用 API 接口：
 
