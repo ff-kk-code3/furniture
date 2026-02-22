@@ -3,15 +3,26 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export async function POST(request: NextRequest) {
   try {
+    // 记录请求信息
     const bodyText = await request.text();
+    console.log('=== API 接收到的请求 ===');
+    console.log('Content-Type:', request.headers.get('content-type'));
+    console.log('请求体长度:', bodyText.length);
+    console.log('请求体前 500 字符:', bodyText.substring(0, 500));
+
     let products;
 
     try {
       products = JSON.parse(bodyText);
     } catch (parseError) {
+      console.error('JSON 解析失败:', parseError);
       const errorResponse = {
         error: `JSON解析错误：${parseError instanceof Error ? parseError.message : '未知错误'}`
       };
+
+      console.log('=== API 返回错误响应 ===');
+      console.log('状态码:', 400);
+      console.log('响应内容:', JSON.stringify(errorResponse));
 
       return new Response(JSON.stringify(errorResponse), {
         status: 400,
