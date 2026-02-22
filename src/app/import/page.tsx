@@ -168,7 +168,7 @@ export default function ImportPage() {
         const cleanImageUrl = image_url === '-' ? '' : image_url;
 
         validProducts.push({
-          model: cleanSize === '' ? cleanSize : cleanSize,
+          model: model,
           size: cleanSize,
           price: price,
           material: cleanMaterial,
