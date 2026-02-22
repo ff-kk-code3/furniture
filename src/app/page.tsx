@@ -1,0 +1,241 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import * as XLSX from 'xlsx';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Search, Download } from 'lucide-react';
+import Image from 'next/image';
+
+interface Product {
+  id: number;
+  model: string;
+  size: string;
+  price: string | number;
+  material: string;
+  quantity: number;
+  remark: string;
+  image_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export default function ProductListPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  useEffect(() => {
+    if (searchQuery.trim()) {
+      const filtered = products.filter(product =>
+        product.model.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+      setFilteredProducts(filtered);
+    } else {
+      setFilteredProducts(products);
+    }
+  }, [searchQuery, products]);
+
+  const fetchProducts = async () => {
+    try {
+      const response = await fetch('/api/products');
+      const data = await response.json();
+      setProducts(data.products);
+      setFilteredProducts(data.products);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(filteredProducts.map(p => p.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectProduct = (id: number, checked: boolean) => {
+    if (checked) {
+      setSelectedIds(prev => [...prev, id]);
+    } else {
+      setSelectedIds(prev => prev.filter(productId => productId !== id));
+    }
+  };
+
+  const handleExportToExcel = () => {
+    const selectedProducts = products.filter(p => selectedIds.includes(p.id));
+    
+    if (selectedProducts.length === 0) {
+      alert('请先选择要导出的产品');
+      return;
+    }
+
+    const exportData = selectedProducts.map(p => ({
+      '型号': p.model,
+      '尺寸': p.size || '-',
+      '单价': p.price,
+      '材质': p.material || '-',
+      '数量': p.quantity,
+      '备注': p.remark || '-',
+      '图片链接': p.image_url || '-'
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '产品报价清单');
+
+    XLSX.writeFile(wb, '产品报价清单.xlsx');
+  };
+
+  const isAllSelected = filteredProducts.length > 0 && 
+    filteredProducts.every(p => selectedIds.includes(p.id));
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto px-4 py-8">
+        <h1 className="text-3xl font-bold text-center mb-8 text-gray-900">
+          产品列表
+        </h1>
+
+        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+            <div className="flex-1 w-full sm:w-auto">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                <Input
+                  type="text"
+                  placeholder="搜索产品型号..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="select-all"
+                  checked={isAllSelected}
+                  onCheckedChange={handleSelectAll}
+                />
+                <label htmlFor="select-all" className="text-sm font-medium">
+                  全选
+                </label>
+              </div>
+
+              <Button
+                variant="outline"
+                onClick={() => window.location.href = '/import'}
+                className="flex items-center gap-2"
+              >
+                导入数据
+              </Button>
+
+              <Button
+                onClick={handleExportToExcel}
+                disabled={selectedIds.length === 0}
+                className="flex items-center gap-2"
+              >
+                <Download className="h-4 w-4" />
+                导出Excel
+              </Button>
+            </div>
+          </div>
+
+          {selectedIds.length > 0 && (
+            <p className="text-sm text-gray-600 mt-3">
+              已选择 {selectedIds.length} 个产品
+            </p>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500">加载中...</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500">
+              {searchQuery ? '没有找到匹配的产品' : '暂无产品数据'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredProducts.map((product) => (
+              <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3 mb-3">
+                    <Checkbox
+                      id={`product-${product.id}`}
+                      checked={selectedIds.includes(product.id)}
+                      onCheckedChange={(checked) => 
+                        handleSelectProduct(product.id, checked as boolean)
+                      }
+                    />
+                  </div>
+
+                  <div className="relative w-full h-48 mb-3 bg-gray-100 rounded-lg overflow-hidden">
+                    {product.image_url ? (
+                      <Image
+                        src={product.image_url}
+                        alt={product.model}
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        无图片
+                      </div>
+                    )}
+                  </div>
+
+                  <h3 className="font-semibold text-lg mb-2 truncate">
+                    {product.model}
+                  </h3>
+
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">尺寸：</span>
+                      <span className="font-medium">{product.size || '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">单价：</span>
+                      <span className="font-medium text-red-600">¥{String(product.price)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">材质：</span>
+                      <span className="font-medium">{product.material || '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">数量：</span>
+                      <span className="font-medium">{product.quantity}</span>
+                    </div>
+                    {product.remark && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">备注：</span>
+                        <span className="font-medium truncate max-w-[150px]">{product.remark}</span>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
