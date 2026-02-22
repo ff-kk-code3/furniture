@@ -51,12 +51,15 @@ export default function ImportPage() {
       try {
         products = JSON.parse(jsonInput);
       } catch (parseError) {
-        setMessage('✗ JSON格式错误，请检查语法（如缺少逗号、引号等）');
+        // 提供更详细的错误信息
+        const errorMsg = parseError instanceof Error ? parseError.message : '未知错误';
+        const preview = jsonInput.substring(0, 100) + (jsonInput.length > 100 ? '...' : '');
+        setMessage(`✗ JSON格式错误：${errorMsg}\n输入内容：${preview}`);
         return;
       }
 
       if (!Array.isArray(products)) {
-        setMessage('✗ 数据必须是数组格式');
+        setMessage(`✗ 数据必须是数组格式，当前类型：${typeof products}\n如果导入了Excel数据，请使用"Excel 导入"标签页`);
         return;
       }
 
@@ -75,7 +78,13 @@ export default function ImportPage() {
         body: JSON.stringify(products),
       });
 
-      const result = await response.json();
+      let result;
+      try {
+        result = await response.json();
+      } catch (jsonError) {
+        setMessage('✗ 服务器返回数据格式错误');
+        return;
+      }
 
       if (response.ok) {
         setMessage(`✓ ${result.message}`);
@@ -86,11 +95,12 @@ export default function ImportPage() {
           fileInputRef.current.value = '';
         }
       } else {
-        setMessage(`✗ ${result.error}`);
+        setMessage(`✗ ${result.error || '导入失败'}`);
       }
     } catch (error) {
       console.error('导入错误:', error);
-      setMessage('✗ 导入失败，请检查数据格式');
+      const errorMsg = error instanceof Error ? error.message : '未知错误';
+      setMessage(`✗ 导入失败：${errorMsg}`);
     } finally {
       setLoading(false);
     }
@@ -191,7 +201,13 @@ export default function ImportPage() {
         body: JSON.stringify(validProducts),
       });
 
-      const result = await response.json();
+      let result;
+      try {
+        result = await response.json();
+      } catch (jsonError) {
+        setMessage('✗ 服务器返回数据格式错误');
+        return;
+      }
 
       if (response.ok) {
         setMessage(`✓ ${result.message}`);
@@ -201,11 +217,12 @@ export default function ImportPage() {
           fileInputRef.current.value = '';
         }
       } else {
-        setMessage(`✗ ${result.error}`);
+        setMessage(`✗ ${result.error || '导入失败'}`);
       }
     } catch (error) {
       console.error('导入错误:', error);
-      setMessage('✗ 导入失败，请检查数据格式');
+      const errorMsg = error instanceof Error ? error.message : '未知错误';
+      setMessage(`✗ 导入失败：${errorMsg}`);
     } finally {
       setLoading(false);
     }
@@ -413,6 +430,13 @@ export default function ImportPage() {
                 <CardTitle>JSON 数据格式</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg">
+                  <p className="text-sm text-yellow-800">
+                    <strong>⚠️ 注意：</strong>此标签页仅用于导入 JSON 格式数据。
+                    如果您有 Excel 文件，请切换到"Excel 导入"标签页。
+                  </p>
+                </div>
+
                 <div className="bg-gray-100 p-4 rounded-lg">
                   <p className="text-sm text-gray-600 mb-2">示例数据格式：</p>
                   <pre className="text-xs overflow-x-auto">
@@ -447,10 +471,13 @@ export default function ImportPage() {
                     rows={15}
                     className="font-mono text-sm"
                   />
+                  <p className="text-xs text-gray-500 mt-2">
+                    仅支持标准的 JSON 数组格式，必须以 [ 开头，以 ] 结尾
+                  </p>
                 </div>
 
                 {message && (
-                  <div className={`p-3 rounded-lg ${message.startsWith('✓') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                  <div className={`p-3 rounded-lg whitespace-pre-line ${message.startsWith('✓') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
                     {message}
                   </div>
                 )}
