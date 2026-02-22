@@ -42,7 +42,30 @@ export default function ImportPage() {
       setLoading(true);
       setMessage('');
 
-      const products = JSON.parse(jsonInput);
+      if (!jsonInput.trim()) {
+        setMessage('✗ 请输入JSON数据');
+        return;
+      }
+
+      let products;
+      try {
+        products = JSON.parse(jsonInput);
+      } catch (parseError) {
+        setMessage('✗ JSON格式错误，请检查语法（如缺少逗号、引号等）');
+        return;
+      }
+
+      if (!Array.isArray(products)) {
+        setMessage('✗ 数据必须是数组格式');
+        return;
+      }
+
+      if (products.length === 0) {
+        setMessage('✗ 数据为空');
+        return;
+      }
+
+      console.log('准备导入的JSON数据:', JSON.stringify(products.slice(0, 2), null, 2));
 
       const response = await fetch('/api/products/import', {
         method: 'POST',
@@ -66,7 +89,8 @@ export default function ImportPage() {
         setMessage(`✗ ${result.error}`);
       }
     } catch (error) {
-      setMessage('✗ JSON格式错误，请检查数据格式');
+      console.error('导入错误:', error);
+      setMessage('✗ 导入失败，请检查数据格式');
     } finally {
       setLoading(false);
     }
@@ -82,22 +106,89 @@ export default function ImportPage() {
         return;
       }
 
-      const products = previewData.map(row => ({
-        model: String(row['型号'] || ''),
-        size: String(row['尺寸'] || ''),
-        price: String(row['单价'] || '0'),
-        material: String(row['材质'] || ''),
-        quantity: Number(row['数量']) || 0,
-        remark: String(row['备注'] || ''),
-        image_url: String(row['图片链接'] || '')
-      }));
+      // 验证数据
+      const errors: string[] = [];
+      const validProducts = [];
+
+      for (let i = 0; i < previewData.length; i++) {
+        const row = previewData[i];
+        const rowNumber = i + 2; // Excel 行号（从1开始，减去表头）
+        
+        // 检查必填字段
+        if (!row['型号'] || String(row['型号']).trim() === '' || String(row['型号']) === '-') {
+          errors.push(`第 ${rowNumber} 行：型号不能为空`);
+          continue;
+        }
+
+        if (!row['单价'] && row['单价'] !== 0) {
+          errors.push(`第 ${rowNumber} 行：单价不能为空`);
+          continue;
+        }
+
+        if (!row['数量'] && row['数量'] !== 0) {
+          errors.push(`第 ${rowNumber} 行：数量不能为空`);
+          continue;
+        }
+
+        // 清理数据
+        const model = String(row['型号']).trim();
+        const size = row['尺寸'] ? String(row['尺寸']).trim() : '';
+        const price = String(row['单价']).trim();
+        const material = row['材质'] ? String(row['材质']).trim() : '';
+        const quantity = Number(row['数量']) || 0;
+        const remark = row['备注'] ? String(row['备注']).trim() : '';
+        const image_url = row['图片链接'] ? String(row['图片链接']).trim() : '';
+
+        // 验证单价格式
+        if (isNaN(parseFloat(price)) || parseFloat(price) < 0) {
+          errors.push(`第 ${rowNumber} 行：单价格式错误（${price}）`);
+          continue;
+        }
+
+        // 验证数量格式
+        if (isNaN(quantity) || quantity < 0) {
+          errors.push(`第 ${rowNumber} 行：数量格式错误（${row['数量']}）`);
+          continue;
+        }
+
+        // 清理占位符
+        const cleanSize = size === '-' ? '' : size;
+        const cleanMaterial = material === '-' ? '' : material;
+        const cleanRemark = remark === '-' ? '' : remark;
+        const cleanImageUrl = image_url === '-' ? '' : image_url;
+
+        validProducts.push({
+          model: cleanSize === '' ? cleanSize : cleanSize,
+          size: cleanSize,
+          price: price,
+          material: cleanMaterial,
+          quantity: quantity,
+          remark: cleanRemark,
+          image_url: cleanImageUrl
+        });
+      }
+
+      // 如果有错误，显示前5个错误
+      if (errors.length > 0) {
+        const displayErrors = errors.slice(0, 5);
+        const errorSummary = displayErrors.join('\n') + (errors.length > 5 ? `\n...还有 ${errors.length - 5} 个错误` : '');
+        setMessage(`✗ 数据验证失败：\n${errorSummary}`);
+        return;
+      }
+
+      if (validProducts.length === 0) {
+        setMessage('✗ 没有有效的产品数据');
+        return;
+      }
+
+      console.log('准备导入的数据:', JSON.stringify(validProducts.slice(0, 3), null, 2));
 
       const response = await fetch('/api/products/import', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(products),
+        body: JSON.stringify(validProducts),
       });
 
       const result = await response.json();
@@ -113,6 +204,7 @@ export default function ImportPage() {
         setMessage(`✗ ${result.error}`);
       }
     } catch (error) {
+      console.error('导入错误:', error);
       setMessage('✗ 导入失败，请检查数据格式');
     } finally {
       setLoading(false);
@@ -290,7 +382,7 @@ export default function ImportPage() {
                 )}
 
                 {message && (
-                  <div className={`p-3 rounded-lg ${message.startsWith('✓') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                  <div className={`p-3 rounded-lg whitespace-pre-line ${message.startsWith('✓') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
                     {message}
                   </div>
                 )}
