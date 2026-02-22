@@ -78,19 +78,18 @@ export default function ImportPage() {
         body: JSON.stringify(products),
       });
 
+      // 先读取响应文本，这样即使 JSON 解析失败也能看到实际内容
+      let responseText = '';
+      try {
+        responseText = await response.text();
+      } catch (e) {
+        console.error('无法读取响应文本:', e);
+      }
+
       let result;
       try {
-        result = await response.json();
+        result = JSON.parse(responseText);
       } catch (jsonError) {
-        // 尝试获取响应文本以提供更多信息
-        let responseText = '';
-        try {
-          responseText = await response.text();
-          responseText = responseText.substring(0, 200) + (responseText.length > 200 ? '...' : '');
-        } catch (e) {
-          // 无法读取响应文本
-        }
-
         // 安全地获取错误信息
         const errorInfo: any = {};
         try {
@@ -105,7 +104,8 @@ export default function ImportPage() {
           errorInfo.readError = 'Failed to read response properties';
         }
 
-        errorInfo.responseText = responseText;
+        const displayText = responseText ? responseText.substring(0, 200) + (responseText.length > 200 ? '...' : '') : '';
+        errorInfo.responseText = displayText;
         errorInfo.jsonError = jsonError instanceof Error ? jsonError.message : String(jsonError);
 
         console.error('API响应解析错误:', errorInfo);
@@ -113,9 +113,10 @@ export default function ImportPage() {
         const statusInfo = response ? `${response.status} ${response.statusText}` : '未知状态';
         const contentType = response && response.headers ? response.headers.get('content-type') : '未知类型';
 
-        setMessage(`✗ 服务器返回数据格式错误\n状态码：${statusInfo}\n响应类型：${contentType}\n${responseText ? `响应内容：${responseText}` : '无法读取响应内容'}\n错误详情：${errorInfo.jsonError}`);
+        setMessage(`✗ 服务器返回数据格式错误\n状态码：${statusInfo}\n响应类型：${contentType}\n${displayText ? `响应内容：${displayText}` : '无法读取响应内容'}\n错误详情：${errorInfo.jsonError}`);
         return;
       }
+
 
       if (response.ok) {
         setMessage(`✓ ${result.message}`);
@@ -232,19 +233,18 @@ export default function ImportPage() {
         body: JSON.stringify(validProducts),
       });
 
+      // 先读取响应文本，这样即使 JSON 解析失败也能看到实际内容
+      let responseText = '';
+      try {
+        responseText = await response.text();
+      } catch (e) {
+        console.error('无法读取响应文本:', e);
+      }
+
       let result;
       try {
-        result = await response.json();
+        result = JSON.parse(responseText);
       } catch (jsonError) {
-        // 尝试获取响应文本以提供更多信息
-        let responseText = '';
-        try {
-          responseText = await response.text();
-          responseText = responseText.substring(0, 200) + (responseText.length > 200 ? '...' : '');
-        } catch (e) {
-          // 无法读取响应文本
-        }
-
         // 安全地获取错误信息
         const errorInfo: any = {};
         try {
@@ -259,7 +259,8 @@ export default function ImportPage() {
           errorInfo.readError = 'Failed to read response properties';
         }
 
-        errorInfo.responseText = responseText;
+        const displayText = responseText ? responseText.substring(0, 200) + (responseText.length > 200 ? '...' : '') : '';
+        errorInfo.responseText = displayText;
         errorInfo.jsonError = jsonError instanceof Error ? jsonError.message : String(jsonError);
 
         console.error('Excel导入API响应解析错误:', errorInfo);
@@ -267,7 +268,7 @@ export default function ImportPage() {
         const statusInfo = response ? `${response.status} ${response.statusText}` : '未知状态';
         const contentType = response && response.headers ? response.headers.get('content-type') : '未知类型';
 
-        setMessage(`✗ 服务器返回数据格式错误\n状态码：${statusInfo}\n响应类型：${contentType}\n${responseText ? `响应内容：${responseText}` : '无法读取响应内容'}\n错误详情：${errorInfo.jsonError}`);
+        setMessage(`✗ 服务器返回数据格式错误\n状态码：${statusInfo}\n响应类型：${contentType}\n${displayText ? `响应内容：${displayText}` : '无法读取响应内容'}\n错误详情：${errorInfo.jsonError}`);
         return;
       }
 
