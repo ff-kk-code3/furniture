@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent } from '@/components/ui/card';
 import { Search, Download, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
+import { useWechatShare } from '@/hooks/useWechatShare';
 
 interface Product {
   id: number;
@@ -28,6 +29,13 @@ export default function ProductListPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // 初始化微信分享
+  useWechatShare({
+    title: '产品管理系统',
+    desc: `查看${filteredProducts.length}个产品，支持搜索、筛选和批量导出`,
+    link: typeof window !== 'undefined' ? window.location.href : '',
+  });
 
   useEffect(() => {
     fetchProducts();
@@ -103,12 +111,14 @@ export default function ProductListPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">产品列表</h1>
+      <div className="container mx-auto px-4 py-8 pb-32 md:pb-8">
+        <div className="flex justify-between items-center mb-6 md:mb-8">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">产品列表</h1>
           <Button
             variant="outline"
+            size="sm"
             onClick={() => window.location.href = '/tags'}
+            className="text-sm"
           >
             标签管理
           </Button>
@@ -232,6 +242,36 @@ export default function ProductListPage() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+        )}
+
+        {/* 移动端底部操作栏 */}
+        {selectedIds.length > 0 && (
+          <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 shadow-lg md:hidden z-50">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-gray-900">
+                  已选择 {selectedIds.length} 个产品
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedIds([])}
+                >
+                  清除
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleExportToExcel}
+                  className="min-h-[44px] min-w-[100px]"
+                >
+                  <Download className="h-4 w-4 mr-1" />
+                  导出
+                </Button>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -1,0 +1,49 @@
+<!--pages/index/index.wxml-->
+<view class="container">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading">
+    <view class="loading-icon">⟳</view>
+    <text class="loading-text">正在加载...</text>
+  </view>
+
+  <!-- 错误状态 -->
+  <view wx:if="{{error && !loading}}" class="error">
+    <view class="error-icon">⚠️</view>
+    <view class="error-title">加载失败</view>
+    <view class="error-desc">{{errorMessage}}</view>
+    <button class="error-btn" bindtap="handleReload">重新加载</button>
+  </view>
+
+  <!-- WebView -->
+  <view wx:if="{{!loading && !error}}" class="webview-container">
+    <web-view
+      src="{{webviewUrl}}"
+      bindload="onWebviewLoad"
+      binderror="onWebviewError"
+    ></web-view>
+  </view>
+
+  <!-- 配置按钮 -->
+  <view class="config-btn" bindtap="showConfigModal" wx:if="{{!loading}}">⚙️</view>
+
+  <!-- 配置弹窗 -->
+  <view wx:if="{{showConfig}}" class="config-modal" catchtap="handleCancelConfig">
+    <view class="config-modal-content" catchtap="">
+      <view class="config-modal-title">配置WebView地址</view>
+      <input
+        class="config-modal-input"
+        type="text"
+        placeholder="请输入Vercel部署地址"
+        value="{{configUrl}}"
+        bindinput="handleConfigInput"
+      />
+      <view class="config-modal-tip">
+        示例: https://your-app.vercel.app
+      </view>
+      <view class="config-modal-buttons">
+        <button class="config-modal-btn config-modal-btn-cancel" bindtap="handleCancelConfig">取消</button>
+        <button class="config-modal-btn config-modal-btn-confirm" bindtap="handleSaveConfig">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

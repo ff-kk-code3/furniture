@@ -1,0 +1,170 @@
+/* 微信浏览器优化 */
+html, body {
+  -webkit-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 防止iOS Safari橡皮筋效果 */
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* 优化移动端触摸 */
+button, a, [role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+/* 优化移动端滚动 */
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 移动端优化 */
+@media (max-width: 640px) {
+  /* 标题大小 */
+  h1 {
+    font-size: 1.5rem !important;
+  }
+  
+  h2 {
+    font-size: 1.25rem !important;
+  }
+  
+  h3 {
+    font-size: 1.125rem !important;
+  }
+  
+  /* 按钮最小尺寸（微信推荐） */
+  button, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* 输入框最小尺寸 */
+  input, textarea {
+    min-height: 44px;
+    font-size: 16px !important; /* 防止iOS缩放 */
+  }
+  
+  /* 卡片优化 */
+  .card {
+    margin: 0 0 1rem 0;
+  }
+  
+  /* 底部操作栏 */
+  .mobile-bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    padding: 12px 16px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+    z-index: 50;
+  }
+  
+  /* 为底部操作栏留出空间 */
+  .has-mobile-bottom-bar {
+    padding-bottom: 80px;
+  }
+}
+
+/* 微信JSSDK分享按钮优化 */
+.wechat-share-btn {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 20px;
+  padding: 8px 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 14px;
+}
+
+/* 移动端图片优化 */
+@media (max-width: 640px) {
+  .product-image-container {
+    height: 200px !important;
+  }
+  
+  .product-card {
+    margin-bottom: 12px;
+  }
+}
+
+/* 移动端表格优化 */
+@media (max-width: 640px) {
+  .mobile-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  table {
+    min-width: 600px;
+  }
+}
+
+/* 骨架屏动画 */
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(to right, #f0f0f0 8%, #e0e0e0 18%, #f0f0f0 33%);
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite linear;
+}
+
+/* 移动端加载动画 */
+@media (max-width: 640px) {
+  .loading-container {
+    padding: 2rem 1rem;
+  }
+}
+
+/* 微信环境检测提示 */
+.wechat-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 12px 16px;
+  font-size: 14px;
+  text-align: center;
+  z-index: 1000;
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* 微信内打开提示箭头 */
+.wechat-arrow {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 60px;
+  height: 60px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M30 10 L50 30 H40 V50 H20 V30 H10 Z' fill='%23fff'/%3E%3C/svg%3E") no-repeat center;
+  transform: rotate(45deg);
+}
