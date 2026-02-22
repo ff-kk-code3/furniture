@@ -82,7 +82,23 @@ export default function ImportPage() {
       try {
         result = await response.json();
       } catch (jsonError) {
-        setMessage('✗ 服务器返回数据格式错误');
+        // 尝试获取响应文本以提供更多信息
+        let responseText = '';
+        try {
+          responseText = await response.text();
+          responseText = responseText.substring(0, 200) + (responseText.length > 200 ? '...' : '');
+        } catch (e) {
+          // 无法读取响应文本
+        }
+
+        console.error('API响应解析错误:', {
+          status: response.status,
+          statusText: response.statusText,
+          responseType: response.headers.get('content-type'),
+          responseText: responseText
+        });
+
+        setMessage(`✗ 服务器返回数据格式错误\n状态码：${response.status} ${response.statusText}\n响应类型：${response.headers.get('content-type')}\n${responseText ? `响应内容：${responseText}` : ''}`);
         return;
       }
 
@@ -205,7 +221,23 @@ export default function ImportPage() {
       try {
         result = await response.json();
       } catch (jsonError) {
-        setMessage('✗ 服务器返回数据格式错误');
+        // 尝试获取响应文本以提供更多信息
+        let responseText = '';
+        try {
+          responseText = await response.text();
+          responseText = responseText.substring(0, 200) + (responseText.length > 200 ? '...' : '');
+        } catch (e) {
+          // 无法读取响应文本
+        }
+
+        console.error('Excel导入API响应解析错误:', {
+          status: response.status,
+          statusText: response.statusText,
+          responseType: response.headers.get('content-type'),
+          responseText: responseText
+        });
+
+        setMessage(`✗ 服务器返回数据格式错误\n状态码：${response.status} ${response.statusText}\n响应类型：${response.headers.get('content-type')}\n${responseText ? `响应内容：${responseText}` : ''}`);
         return;
       }
 
